@@ -1,8 +1,8 @@
 ---
-# Release metadata prepared and checked by Codex against fdroiddata.
-# Automatic MR !58232 merged this version 9 recipe on 20 November 2026.
-# Codex verified F-Droid production success and 1.0.5 distribution on 24 November.
-# This template records the recipe; it does not itself update upstream metadata.
+# Prepared and verified by Codex from the 1.0.6 tag auto-update on 6 December 2026.
+# The local public-source build and signed-reference comparison passed.
+# At release closeout, upstream metadata/catalogue still list 1.0.5/code 9.
+# This template does not submit metadata or establish F-Droid distribution.
 
 Categories:
   - Workout
@@ -47,9 +47,16 @@ Builds:
     gradle:
       - yes
 
+  - versionName: 1.0.6
+    versionCode: 10
+    commit: 3bcebe0930b5b6e221c870b04e398f8e24ae29fb
+    subdir: app
+    gradle:
+      - yes
+
 AllowedAPKSigningKeys: 4c916c9c69984f8aa9313838ca8cd7f8938af62500b6e85afb5e1afba5451e63
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.5
-CurrentVersionCode: 9
+CurrentVersion: 1.0.6
+CurrentVersionCode: 10
