@@ -666,4 +666,30 @@
         <string name="menu_file_error_unsupported_next_step">Öffne die Datei im Editor und ersetze nicht unterstützte Teile durch strukturierte Schritte.</string>
         <string name="menu_file_help_review_after_import">Prüfe die Vorschau vor dem Start, besonders wenn die Datei aus einer anderen App stammt.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Strecke</string>
+    <string name="distance_multiplier_value">Korrekturfaktor: %1$s</string>
+    <string name="distance_calibrate">Strecke prüfen</string>
+    <string name="distance_edit">Korrekturfaktor ändern</string>
+    <string name="distance_enter_multiplier">Korrekturfaktor eingeben</string>
+    <string name="distance_calibration_title">Streckenprüfung</string>
+    <string name="distance_multiplier_title">Streckenkorrekturfaktor</string>
+    <string name="distance_effect_hint">Die Änderung wirkt sich auf die Strecke zukünftiger Trainingseinheiten aus.</string>
+    <string name="distance_calibration_hint">Manche Trainingsgeräte melden eine zu große oder zu kleine Strecke. Bei Bedarf kannst du die von Ewoc angezeigte Strecke für zukünftige Trainingseinheiten korrigieren.\n\nWenn die Strecke richtig erscheint, musst du nichts ändern.</string>
+    <string name="distance_comparison_guidance">Gib die tatsächliche Strecke derselben Trainingseinheit ein. Ewoc berechnet daraus einen Streckenkorrekturfaktor für zukünftige Trainingseinheiten.</string>
+    <string name="distance_multiplier_hint">Bei einem Faktor von %1$s übernimmt Ewoc die vom Trainingsgerät gesendete Strecke unverändert. Ein kleinerer Faktor verringert die von Ewoc verwendete Strecke, ein größerer erhöht sie.</string>
+    <string name="distance_ewoc_meters">Von Ewoc angezeigte Strecke (m)</string>
+    <string name="distance_reference_meters">Tatsächliche Strecke (m)</string>
+    <string name="distance_multiplier_label">Korrekturfaktor</string>
+    <string name="distance_preview">Neuer Korrekturfaktor: %1$s</string>
+    <string name="distance_example_title">Beispiel</string>
+    <string name="distance_example_trainer">Vom Trainingsgerät gesendete Strecke: %1$s m</string>
+    <string name="distance_example_ewoc">Von Ewoc verwendete Strecke: %1$s m</string>
+    <string name="distance_invalid_distances">Gib in beide Felder eine Strecke größer als null in ganzen Metern ein.</string>
+    <string name="distance_invalid_comparison_factor">Der aus den Strecken berechnete Korrekturfaktor liegt nicht zwischen 0,001 und 100. Prüfe, ob die Streckenangaben stimmen und beide in ganzen Metern eingegeben wurden.</string>
+    <string name="distance_invalid_multiplier">Gib einen Korrekturfaktor zwischen 0,001 und 100 ein.</string>
+    <string name="distance_save">Speichern</string>
+    <string name="distance_skip">Überspringen</string>
+    <string name="distance_cancel">Abbrechen</string>
 </resources>

@@ -92,6 +92,10 @@ internal fun requiresPreparedPostWorkoutExitWindow(choice: PostWorkoutCompletion
  */
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
+    val distanceCalibration = DistanceCalibrationCoordinator(
+        initialSettings = DistanceCalibrationSettingsStorage.load(appContext),
+        persist = { DistanceCalibrationSettingsStorage.save(appContext, it) },
+    )
     private val appFailureStrings = AppFailureStringResolver.fromContext(appContext)
     private val defaultFtpWatts = BuildConfig.DEFAULT_FTP_WATTS.coerceAtLeast(1)
     private val ftpInputMaxLength = 4
@@ -331,6 +335,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val aiAssistantFacade = aiAssistantIntegration.facade
     private val sessionManager = SessionManager(
         context = appContext,
+        distanceMultiplierProvider = { distanceCalibration.state.settings.multiplier },
         onStateUpdated = { state ->
             uiState.session.value = state
             aiAssistantFacade.refresh()
@@ -1773,7 +1778,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         logPostWorkoutContinuationTestMarker(
             event = "continue_ride_hard_cutover_fallback_started",
         )
-        val completedSummary = uiState.summary.value ?: sessionManager.lastSummary
         if (uiState.screen.value != AppScreen.SESSION || !uiState.runner.value.done) {
             return
         }
@@ -1813,17 +1817,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             return
                         }
                         continueRideHardCutoverRunnable = null
-                        val carryoverMetrics = completedSummary ?: sessionManager.lastSummary
                         logPostWorkoutContinuationTestMarker(
                             event = "continue_ride_hard_cutover_restart_window_ready",
                         )
                         sessionManager.armNextStartAsContinuationSegment()
-                        carryoverMetrics?.let { summary ->
-                            sessionManager.bridgeCumulativeTrainerMetrics(
-                                distanceMeters = summary.distanceMeters,
-                                totalEnergyKcal = summary.totalEnergyKcal,
-                            )
-                        }
                         onSelectTelemetryOnlyMode()
                         activeMenuSetupStepState.value = MenuSetupStep.SUMMARY
                         if (canStartSession()) {
@@ -1881,15 +1878,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             logPostWorkoutContinuationTestMarker(
                                 event = "continue_ride_handoff_overlay_shown",
                             )
-                            val carryoverSummary = finalizePreparedWorkoutCompletionForContinuation()
+                            finalizePreparedWorkoutCompletionForContinuation()
                             returnToMenu(preserveSessionDebugProbe = true)
                             sessionManager.armNextStartAsContinuationSegment()
-                            carryoverSummary?.let { summary ->
-                                sessionManager.bridgeCumulativeTrainerMetrics(
-                                    distanceMeters = summary.distanceMeters,
-                                    totalEnergyKcal = summary.totalEnergyKcal,
-                                )
-                            }
                             onSelectTelemetryOnlyMode()
                             activeMenuSetupStepState.value = MenuSetupStep.SUMMARY
                             if (canStartSession()) {
@@ -2291,15 +2282,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (character.isLowerCase()) character.titlecase(Locale.US) else character.toString()
         }
 
-    private fun finalizePreparedWorkoutCompletionForContinuation():
-        io.github.ewoc2026.ewoc.session.SessionSummary? {
+    private fun finalizePreparedWorkoutCompletionForContinuation() {
         sessionManager.armContinuationCheckpoint()
         sessionManager.stopSession()
         sessionManager.promoteStoppedSessionToContinuationCarryover()
         sessionOrchestrator.finishPreparedPostWorkoutExit(
             reason = "post_workout_completion_choice_continue",
         )
-        return sessionManager.lastSummary
     }
 
     private fun finalizePreparedWorkoutCompletionToSummary() {

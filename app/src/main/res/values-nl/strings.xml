@@ -666,4 +666,30 @@
         <string name="menu_file_error_unsupported_next_step">Open het in de editor en vervang niet-ondersteunde delen door gestructureerde stappen.</string>
         <string name="menu_file_help_review_after_import">Controleer de preview voordat je begint, vooral als het bestand uit een andere app komt.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Afstand</string>
+    <string name="distance_multiplier_value">Correctiefactor: %1$s</string>
+    <string name="distance_calibrate">Afstand controleren</string>
+    <string name="distance_edit">Correctiefactor wijzigen</string>
+    <string name="distance_enter_multiplier">Correctiefactor invoeren</string>
+    <string name="distance_calibration_title">Afstandscontrole</string>
+    <string name="distance_multiplier_title">Afstandscorrectiefactor</string>
+    <string name="distance_effect_hint">De wijziging geldt voor de afstand van toekomstige trainingen.</string>
+    <string name="distance_calibration_hint">Sommige trainingsapparaten geven een te grote of te kleine afstand door. Zo nodig kun je de door Ewoc getoonde afstand corrigeren voor toekomstige trainingen.\n\nAls de afstand juist lijkt, hoef je niets te wijzigen.</string>
+    <string name="distance_comparison_guidance">Voer de werkelijke afstand van dezelfde training in. Ewoc berekent daarmee een afstandscorrectiefactor voor toekomstige trainingen.</string>
+    <string name="distance_multiplier_hint">Bij een factor van %1$s gebruikt Ewoc de door het trainingsapparaat verzonden afstand ongewijzigd. Een kleinere factor verlaagt de door Ewoc gebruikte afstand en een grotere factor verhoogt deze.</string>
+    <string name="distance_ewoc_meters">Door Ewoc getoonde afstand (m)</string>
+    <string name="distance_reference_meters">Werkelijke afstand (m)</string>
+    <string name="distance_multiplier_label">Correctiefactor</string>
+    <string name="distance_preview">Nieuwe correctiefactor: %1$s</string>
+    <string name="distance_example_title">Voorbeeld</string>
+    <string name="distance_example_trainer">Door het trainingsapparaat verzonden afstand: %1$s m</string>
+    <string name="distance_example_ewoc">Door Ewoc gebruikte afstand: %1$s m</string>
+    <string name="distance_invalid_distances">Voer in beide velden een afstand groter dan nul in hele meters in.</string>
+    <string name="distance_invalid_comparison_factor">De uit de afstanden berekende correctiefactor ligt niet tussen 0,001 en 100. Controleer of de afstanden juist zijn en beide in hele meters zijn ingevoerd.</string>
+    <string name="distance_invalid_multiplier">Voer een correctiefactor tussen 0,001 en 100 in.</string>
+    <string name="distance_save">Opslaan</string>
+    <string name="distance_skip">Overslaan</string>
+    <string name="distance_cancel">Annuleren</string>
 </resources>

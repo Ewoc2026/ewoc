@@ -1,12 +1,10 @@
 package io.github.ewoc2026.ewoc.ftms
 
 /**
- * Spec-compliant parser for FTMS Indoor Bike Data (UUID 0x2AD2).
+ * Parses FTMS Indoor Bike Data (UUID 0x2AD2).
  *
- * Parsing is driven strictly by the flags bitmask, exactly as defined
- * in the Bluetooth FTMS specification.
- *
- * This implementation is verified against nRF Connect output.
+ * Distance is in metres; the More Data and grouped energy flags determine
+ * field boundaries. Calibration belongs to the logical ride, not this decoder.
  */
 fun parseIndoorBikeData(
     bytes: ByteArray,
@@ -48,85 +46,29 @@ fun parseIndoorBikeData(
     }
 
     return try {
-        /* -------------------------------------------------------------
-         * FLAGS
-         *
-         * Tunturi-specific mapping:
-         * bit 0 = More Data (NO FIELD)
-         * bit 1 = Average Speed
-         * bit 2 = Instantaneous Cadence
-         * bit 3 = Average Cadence
-         * bit 4 = Total Distance (u24)
-         * bit 5 = Resistance Level
-         * bit 6 = Instantaneous Power
-         * bit 7 = Average Power
-         * bit 8 = Total Energy
-         * bit 9 = Energy per Hour
-         * bit 10 = Energy per Minute
-         * bit 11 = Heart Rate
-         * bit 12 = MET
-         * bit 13 = Elapsed Time
-         * bit 14 = Remaining Time
-         * ------------------------------------------------------------- */
         val flags = u16()
         fun flag(bit: Int) = (flags and (1 shl bit)) != 0
 
-        /* -------------------------------------------------------------
-         * FIXED FIELD
-         * ------------------------------------------------------------- */
-        // Instantaneous Speed (always present)
-        val instantaneousSpeedKmh = u16() / 100.0
+        // More Data suppresses speed; consuming it would shift every subsequent field.
+        val instantaneousSpeedKmh = if (!flag(0)) u16() / 100.0 else null
+        val averageSpeedKmh = if (flag(1)) u16() / 100.0 else null
+        val instantaneousCadenceRpm = if (flag(2)) u16() / 2.0 else null
+        val averageCadenceRpm = if (flag(3)) u16() / 2.0 else null
+        val totalDistanceMeters = if (flag(4)) u24() else null
 
-        /* -------------------------------------------------------------
-         * OPTIONAL FIELDS (TUNTURI ORDER)
-         * ------------------------------------------------------------- */
-        val averageSpeedKmh =
-            if (flag(1)) u16() / 100.0 else null
+        // Retain the existing two-byte resistance wire layout in this distance correction.
+        val resistanceLevel = if (flag(5)) u16() else null
+        val instantaneousPowerW = if (flag(6)) s16() else null
+        val averagePowerW = if (flag(7)) s16() else null
 
-        val instantaneousCadenceRpm =
-            if (flag(2)) u16() / 2.0 else null
-
-        val averageCadenceRpm =
-            if (flag(3)) u16() / 2.0 else null
-
-        val totalDistanceMeters =
-            if (flag(4)) {
-                // Tunturi reports Total Distance in decimeters for this characteristic.
-                // Convert to meters so downstream session summaries stay unit-consistent.
-                u24() / 10
-            } else {
-                null
-            }
-
-        val resistanceLevel =
-            if (flag(5)) u16() else null
-
-        val instantaneousPowerW =
-            if (flag(6)) s16() else null
-
-        val averagePowerW =
-            if (flag(7)) s16() else null
-
-        val totalEnergyKcal =
-            if (flag(8)) u16() else null
-
-        val energyPerHourKcal =
-            if (flag(9)) u16() else null
-
-        val energyPerMinuteKcal =
-            if (flag(10)) u8() else null
-
-        val heartRateBpm =
-            if (flag(11)) u8() else null
-
-        val metabolicEquivalent =
-            if (flag(12)) u8() / 10.0 else null
-
-        val elapsedTimeSeconds =
-            if (flag(13)) u16() else null
-
-        val remainingTimeSeconds =
-            if (flag(14)) u16() else null
+        // Expended Energy controls all three fields together, not three separate flags.
+        val totalEnergyKcal = if (flag(8)) u16() else null
+        val energyPerHourKcal = if (flag(8)) u16() else null
+        val energyPerMinuteKcal = if (flag(8)) u8() else null
+        val heartRateBpm = if (flag(9)) u8() else null
+        val metabolicEquivalent = if (flag(10)) u8() / 10.0 else null
+        val elapsedTimeSeconds = if (flag(11)) u16() else null
+        val remainingTimeSeconds = if (flag(12)) u16() else null
 
         IndoorBikeData(
             valid = true,

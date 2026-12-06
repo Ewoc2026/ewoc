@@ -55,7 +55,7 @@ class DocumentsFolderWriteCoordinatorTest {
             consumeDebugWriteFailureOnce = { true },
         )
 
-        val preparation = coordinator.prepareTreeWrite { message ->
+        val preparation = coordinator.prepareTreeWrite(allowPickerFallback = true) { message ->
             record.folderUnavailableMessages += message
         }
 

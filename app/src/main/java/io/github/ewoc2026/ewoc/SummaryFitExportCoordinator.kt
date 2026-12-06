@@ -32,7 +32,7 @@ internal class SummaryFitExportCoordinator(
     private val exportFailureMessage: (FitExportResult.Failure) -> String,
     private val exportSuccessMessage: () -> String,
     private val autoSaveFailedMessage: () -> String,
-    private val prepareTreeWrite: (onFolderUnavailable: (String) -> Unit) -> DocumentsFolderWritePreparation,
+    private val prepareTreeWrite: (allowPickerFallback: Boolean, onFolderUnavailable: (String) -> Unit) -> DocumentsFolderWritePreparation,
     private val prepareWriteTarget: (
         folderUri: Uri,
         suggestedFileName: String,
@@ -77,7 +77,7 @@ internal class SummaryFitExportCoordinator(
         statePort: SummaryFitExportStatePort,
     ): Boolean {
         val snapshot = statePort.pendingSnapshot ?: return true
-        val writePreparation = prepareTreeWrite { message ->
+        val writePreparation = prepareTreeWrite(allowPickerFallback) { message ->
             applyStatus(
                 statePort = statePort,
                 message = message,

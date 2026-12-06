@@ -42,9 +42,24 @@ internal class DocumentsFolderWriteCoordinator(
     private val documentsFolderNotConfiguredMessage: () -> String,
     private val documentsFolderWriteFailedMessage: () -> String,
 ) {
-    fun prepareTreeWrite(onFolderUnavailable: (String) -> Unit): DocumentsFolderWritePreparation {
+    fun prepareTreeWrite(
+        allowPickerFallback: Boolean = false,
+        onFolderUnavailable: (String) -> Unit,
+    ): DocumentsFolderWritePreparation {
         val folderUri = ensureFolderReadyForFileOperations()
         if (folderUri == null) {
+            if (allowPickerFallback) {
+                // An optional default folder must not block a user-initiated export.
+                val accessLost = isFolderAccessLost()
+                setDocumentsFolderStatus(
+                    documentsFolderAccessLostMessage().takeIf { accessLost },
+                    accessLost,
+                )
+                return DocumentsFolderWritePreparation(
+                    decision = DocumentsFolderWriteDecision.REQUIRE_PICKER_FALLBACK,
+                    folderUri = null,
+                )
+            }
             onFolderUnavailable(
                 if (isFolderAccessLost()) {
                     documentsFolderAccessLostMessage()
@@ -59,12 +74,12 @@ internal class DocumentsFolderWriteCoordinator(
         }
 
         if (consumeDebugWriteFailureOnce()) {
-            setDocumentsFolderStatus(
-                documentsFolderWriteFailedMessage(),
-                true,
-            )
             return DocumentsFolderWritePreparation(
-                decision = DocumentsFolderWriteDecision.REQUIRE_PICKER_FALLBACK,
+                decision = resolveFallbackDecision(
+                    shouldFallback = true,
+                    allowPickerFallback = allowPickerFallback,
+                    onPickerFallbackBlocked = { onFolderUnavailable(documentsFolderWriteFailedMessage()) },
+                ),
                 folderUri = null,
             )
         }

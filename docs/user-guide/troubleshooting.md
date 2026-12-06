@@ -1,6 +1,7 @@
 # Troubleshooting
 
-This page covers the most common issues users are likely to hit during setup, trainer connection, guided rides, and workout-file import. Start with the shortest checks first.
+This page covers common issues during setup, trainer connection, riding,
+workout-file import and FIT export. Start with the shortest checks first.
 
 ## Trainer Not Found
 
@@ -43,6 +44,39 @@ Check these first:
 
 If the problem continues:
 - include trainer brand and model in any support message
+
+## Distance Looks Too Large or Too Small
+
+Open **Device setup → Distance** and review the correction factor. In
+version 1.0.6, Ewoc reads standard trainer distance without the previous fixed
+division by ten, so an update can change the displayed value.
+
+If the trainer reports ten times the expected distance, use **0.100**. If the
+distance is already correct, keep **1.000**. You can enter a known factor before
+the first ride, or calculate it by comparing Ewoc's displayed distance with
+the actual distance from the same ride, in whole metres. Follow
+[Calibrate Distance](getting-started.md#calibrate-distance).
+
+The factor is shared across trainers; review it when changing equipment.
+Changes affect future rides' live distance, summary and FIT export. They do
+not alter speed or completed rides, so changing the factor after a ride will
+not change that ride's exported distance.
+
+## FIT File Will Not Save
+
+With **Ask** selected in **Rider profile → FIT export preference**, choose
+**Export .fit** on the summary. If no writable default folder is available,
+Android's file picker opens. Choose a destination and confirm the save.
+If you cancel, the summary remains available: choose **Export .fit** again.
+
+If **Always** automatic saving fails, use **Share .fit** from the current
+summary to save or send the ride through another app. **Export .fit** is
+disabled with **Always** and **Never**. For future rides, either select
+**Ask** for manual export or use **Set default folder** under **Workout mode →
+Structured workout** to select a writable folder again and grant access.
+
+See [Save or Share a FIT File](getting-started.md#save-or-share-a-fit-file)
+for the complete flow and the optional default folder.
 
 ## Workout File Will Not Import
 
@@ -99,7 +133,8 @@ The button labels follow the app's language. On a small screen or with large
 text, scroll the dialog to reach the remaining links. **Close** stays visible.
 Ewoc does not send a message automatically or attach diagnostic data.
 
-Codex wrote this feedback section and checked it against the implemented app.
+Codex wrote the distance, FIT save and feedback guidance and checked it against
+the implemented app.
 
 ## What To Send to Support
 

@@ -1,9 +1,8 @@
 ---
-# Expected release metadata prepared and checked by Codex against fdroiddata.
-# Version 1.0.5 is published on GitHub. The existing tag-based auto-update
-# generated the exact version 9 entry below during local verification.
-# This template does not itself update upstream fdroiddata or establish
-# availability in the F-Droid repository.
+# Release metadata prepared and checked by Codex against fdroiddata.
+# Automatic MR !58232 merged this version 9 recipe on 20 November 2026.
+# Codex verified F-Droid production success and 1.0.5 distribution on 24 November.
+# This template records the recipe; it does not itself update upstream metadata.
 
 Categories:
   - Workout

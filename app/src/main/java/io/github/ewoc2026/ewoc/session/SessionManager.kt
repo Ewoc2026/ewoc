@@ -1,6 +1,7 @@
 package io.github.ewoc2026.ewoc.session
 
 import android.util.Log
+import io.github.ewoc2026.ewoc.DistanceCalibration
 import io.github.ewoc2026.ewoc.SessionState
 import io.github.ewoc2026.ewoc.ftms.IndoorBikeData
 import io.github.ewoc2026.ewoc.session.export.SessionExportSnapshot
@@ -28,11 +29,10 @@ class SessionManager(
         SessionStorage.save(ctx, summary)
     },
     private val summaryPersistenceExecutor: Executor = SUMMARY_PERSISTENCE_EXECUTOR,
-    timelineRetentionSeconds: Int = DEFAULT_TIMELINE_RETENTION_SECONDS,
     private val liveTimelineWindowSeconds: Int = DEFAULT_LIVE_TIMELINE_WINDOW_SECONDS,
+    private val distanceMultiplierProvider: () -> Double = { 1.0 },
 ) {
     companion object {
-        private const val DEFAULT_TIMELINE_RETENTION_SECONDS = 60 * 60
         internal const val DEFAULT_LIVE_TIMELINE_WINDOW_SECONDS = 600
 
         private val SUMMARY_PERSISTENCE_EXECUTOR: Executor by lazy {
@@ -53,14 +53,17 @@ class SessionManager(
     private var sessionStartMillis: Long? = null
     private var activeSegmentStartMillis: Long? = null
     private var accumulatedActiveMillis: Long = 0L
-    private val maxTimelineSamples = timelineRetentionSeconds.coerceAtLeast(1)
-    private val timelineSamples = ArrayDeque<SessionSample>()
+    private val maxLiveTimelineSamples = liveTimelineWindowSeconds.coerceAtLeast(1)
+    private val liveTimelineSamples = ArrayDeque<SessionSample>()
+    // Keep each one-second sample once for export; live rendering only copies the bounded window.
+    private val exportTimelineSamples = ArrayList<SessionSample>()
     private var lastSampleSecond: Long? = null
 
     private var durationAtStopSec: Int? = null
     private var elapsedDurationAtStopSec: Int? = null
 
     private var lastDistanceMeters: Int? = null
+    private var rideDistanceMultiplier: Double = 1.0
     private var lastTotalEnergyKcal: Int? = null
     private var cumulativeDistanceOffsetMeters: Int = 0
     private var cumulativeEnergyOffsetKcal: Int = 0
@@ -165,7 +168,7 @@ class SessionManager(
 
                 // Trainer counters can restart across transport/session restarts.
                 // Persisting an explicit offset keeps the logical session totals monotonic.
-                latestBikeData?.totalDistanceMeters
+                latestBikeData?.takeIf { it.valid }?.totalDistanceMeters
                     ?.let { lastDistanceMeters = it + cumulativeDistanceOffsetMeters }
                 latestBikeData?.totalEnergyKcal
                     ?.let { lastTotalEnergyKcal = it + cumulativeEnergyOffsetKcal }
@@ -224,7 +227,7 @@ class SessionManager(
             bike = latestBikeData,
             heartRateBpm = latestHeartRate,
             effectiveHeartRateBpm = effectiveHr,
-            logicalDistanceMeters = lastDistanceMeters,
+            logicalDistanceMeters = correctedDistanceMeters(),
             logicalTotalEnergyKcal = lastTotalEnergyKcal,
             timestampMillis = nowMillis(),
             durationSeconds = durationSec,
@@ -260,10 +263,13 @@ class SessionManager(
 
     /**
      * Marks the next [startSession] call as a continuation segment instead of a fresh ride.
+     * Captures the unscaled counters here so callers cannot accidentally bridge a calibrated summary.
      */
     fun armNextStartAsContinuationSegment() {
         runOnMainThread {
             continuationStartPending = true
+            pendingBridgeDistanceMeters = lastDistanceMeters
+            pendingBridgeTotalEnergyKcal = lastTotalEnergyKcal
         }
     }
 
@@ -298,7 +304,7 @@ class SessionManager(
      * Bridges trainer-owned cumulative counters across a transport reset.
      *
      * Some trainers restart distance/energy counters when a fresh FTMS session is
-     * opened. The caller supplies the logical totals collected so far, and the next
+     * opened. The caller supplies the unscaled totals collected so far, and the next
      * raw trainer values are added on top instead of restarting the session summary.
      */
     fun bridgeCumulativeTrainerMetrics(
@@ -312,7 +318,7 @@ class SessionManager(
     }
 
     /**
-     * Returns the latest logical cumulative trainer totals captured for this session.
+     * Returns the latest unscaled cumulative trainer totals captured for this session.
      */
     fun currentCumulativeTrainerMetrics(): CumulativeTrainerMetrics {
         return CumulativeTrainerMetrics(
@@ -341,6 +347,7 @@ class SessionManager(
             durationAtStopSec = null
             elapsedDurationAtStopSec = null
             lastDistanceMeters = null
+            rideDistanceMultiplier = 1.0
             lastTotalEnergyKcal = null
             cumulativeDistanceOffsetMeters = 0
             cumulativeEnergyOffsetKcal = 0
@@ -352,7 +359,8 @@ class SessionManager(
             continuationStartPending = false
             lastSummary = null
             sessionPhase = SessionPhase.IDLE
-            timelineSamples.clear()
+            liveTimelineSamples.clear()
+            exportTimelineSamples.clear()
             lastSampleSecond = null
             onTimelineSampleRecorded(emptyList())
             emitState()
@@ -437,7 +445,9 @@ class SessionManager(
                 maxCadence = maxCadence,
                 avgHeartRate = avgHeartRate,
                 maxHeartRate = maxHeartRate,
-                distanceMeters = lastDistanceMeters,
+                distanceMeters = correctedDistanceMeters(),
+                distanceMultiplier = rideDistanceMultiplier,
+                isContinuationCheckpoint = suppressPersistenceForNextStop,
                 totalEnergyKcal = lastTotalEnergyKcal,
             )
             val summary = continuationCarryoverSummary
@@ -456,10 +466,10 @@ class SessionManager(
     }
 
     /**
-     * Returns a stable snapshot of collected timeline samples for export use.
+     * Returns all samples in this segment, independently of live-chart retention.
      */
     fun exportTimelineSnapshot(): List<SessionSample> {
-        return timelineSamples.toList()
+        return exportTimelineSamples.toList()
     }
 
     /**
@@ -513,6 +523,8 @@ class SessionManager(
             pendingBridgeDistanceMeters = preservedBridgeDistanceMeters.takeIf { preserveContinuationCarryover }
             pendingBridgeTotalEnergyKcal = preservedBridgeTotalEnergyKcal.takeIf { preserveContinuationCarryover }
             if (!preserveContinuationCarryover) {
+                rideDistanceMultiplier = distanceMultiplierProvider()
+                    .takeIf(DistanceCalibration::isValidMultiplier) ?: 1.0
                 continuationCarryoverSummary = null
                 continuationCarryoverTimeline = emptyList()
             }
@@ -523,7 +535,8 @@ class SessionManager(
             latestHeartRate = null
             durationAtStopSec = null
             elapsedDurationAtStopSec = null
-            timelineSamples.clear()
+            liveTimelineSamples.clear()
+            exportTimelineSamples.clear()
             lastSampleSecond = null
             onTimelineSampleRecorded(emptyList())
             emitState()
@@ -573,6 +586,8 @@ class SessionManager(
             ),
             maxHeartRate = maxNullable(carryover.maxHeartRate, resumed.maxHeartRate),
             distanceMeters = resumed.distanceMeters ?: carryover.distanceMeters,
+            distanceMultiplier = carryover.distanceMultiplier,
+            isContinuationCheckpoint = resumed.isContinuationCheckpoint,
             totalEnergyKcal = resumed.totalEnergyKcal ?: carryover.totalEnergyKcal,
         )
     }
@@ -645,18 +660,18 @@ class SessionManager(
 
         val bikeData = latestBikeData
         val resolvedHeartRate = latestHeartRate ?: bikeData?.heartRateBpm?.takeIf { it in 30..220 }
-        timelineSamples.addLast(
-            SessionSample(
+        val sample = SessionSample(
             timestampMillis = timestampMillis,
             powerWatts = bikeData?.instantaneousPowerW,
             cadenceRpm = bikeData?.instantaneousCadenceRpm?.toInt(),
             heartRateBpm = resolvedHeartRate,
-            distanceMeters = lastDistanceMeters,
+            distanceMeters = correctedDistanceMeters(),
             totalEnergyKcal = lastTotalEnergyKcal,
-            )
         )
-        while (timelineSamples.size > maxTimelineSamples) {
-            timelineSamples.removeFirst()
+        exportTimelineSamples.add(sample)
+        liveTimelineSamples.addLast(sample)
+        while (liveTimelineSamples.size > maxLiveTimelineSamples) {
+            liveTimelineSamples.removeFirst()
         }
         lastSampleSecond = sampleSecond
         publishLiveTimelineWindow()
@@ -695,14 +710,12 @@ class SessionManager(
     }
 
     private fun publishLiveTimelineWindow() {
-        val windowSize = liveTimelineWindowSeconds.coerceAtLeast(1)
-        val snapshot = if (timelineSamples.size <= windowSize) {
-            timelineSamples.toList()
-        } else {
-            timelineSamples.toList().takeLast(windowSize)
-        }
-        onTimelineSampleRecorded(snapshot)
+        onTimelineSampleRecorded(liveTimelineSamples.toList())
     }
+
+    // Transport bridges retain unscaled counters; scale only at the shared output boundary.
+    private fun correctedDistanceMeters(): Int? =
+        DistanceCalibration.correctedMeters(lastDistanceMeters, rideDistanceMultiplier)
 
     /**
      * Snapshot of the current logical trainer cumulative totals tracked by the session.

@@ -68,7 +68,7 @@ class SummaryFitExportCoordinatorTest {
         var clearedDocumentsStatus = false
         var exportedSnapshot: SessionExportSnapshot? = null
         val coordinator = coordinator(
-            prepareTreeWrite = {
+            prepareTreeWrite = { _, _ ->
                 DocumentsFolderWritePreparation(
                     decision = DocumentsFolderWriteDecision.CONTINUE_TREE_WRITE,
                     folderUri = folderUri,
@@ -118,7 +118,7 @@ class SummaryFitExportCoordinatorTest {
         )
         val failure = FitExportResult.Failure(FitExportFailureReason.INVALID_TIMESTAMPS)
         val coordinator = coordinator(
-            prepareTreeWrite = {
+            prepareTreeWrite = { _, _ ->
                 DocumentsFolderWritePreparation(
                     decision = DocumentsFolderWriteDecision.CONTINUE_TREE_WRITE,
                     folderUri = folderUri,
@@ -157,7 +157,7 @@ class SummaryFitExportCoordinatorTest {
             pendingSnapshot = snapshot,
         )
         val coordinator = coordinator(
-            prepareTreeWrite = {
+            prepareTreeWrite = { _, _ ->
                 DocumentsFolderWritePreparation(
                     decision = DocumentsFolderWriteDecision.CONTINUE_TREE_WRITE,
                     folderUri = folderUri,
@@ -287,9 +287,66 @@ class SummaryFitExportCoordinatorTest {
         assertTrue(statePort.statusIsError)
     }
 
+    @Test
+    fun explicitExportWithoutDefaultFolderCanCancelAndRetryThroughPicker() {
+        checkUnavailableFolderExport(accessLost = false, allowPickerFallback = true)
+    }
+
+    @Test
+    fun explicitExportWithRevokedFolderCanCancelAndRetryThroughPicker() {
+        checkUnavailableFolderExport(accessLost = true, allowPickerFallback = true)
+    }
+
+    @Test
+    fun autoExportWithUnavailableFolderReportsFailureWithoutRequestingPicker() {
+        checkUnavailableFolderExport(accessLost = false, allowPickerFallback = false)
+        checkUnavailableFolderExport(accessLost = true, allowPickerFallback = false)
+    }
+
+    private fun checkUnavailableFolderExport(accessLost: Boolean, allowPickerFallback: Boolean) {
+        val folderPolicy = DocumentsFolderWriteCoordinator(
+            ensureFolderReadyForFileOperations = { null },
+            isFolderAccessLost = { accessLost },
+            consumeDebugWriteFailureOnce = { error("No folder write should be attempted") },
+            setDocumentsFolderStatus = { _, _ -> },
+            documentsFolderAccessLostMessage = { "access-lost" },
+            documentsFolderNotConfiguredMessage = { "not-configured" },
+            documentsFolderWriteFailedMessage = { "write-failed" },
+        )
+        var exportCount = 0
+        val coordinator = coordinator(
+            prepareTreeWrite = folderPolicy::prepareTreeWrite,
+            exportToUri = { _, _ -> exportCount++; FitExportResult.Success },
+        )
+        val state = FakeSummaryFitExportStatePort()
+        val snapshot = sampleSnapshot()
+        val name = requireNotNull(coordinator.prepareExport(snapshot, state))
+        val handled = coordinator.tryExportPendingToDocumentsFolder(
+            name, allowPickerFallback, "application/octet-stream", state)
+        assertEquals(!allowPickerFallback, handled)
+        assertSame(snapshot, state.pendingSnapshot)
+        assertEquals(0, exportCount)
+        if (!allowPickerFallback) {
+            assertTrue(state.statusIsError)
+            assertEquals(if (accessLost) "access-lost" else "not-configured", state.statusMessage)
+            return
+        }
+        assertFalse(state.statusIsError)
+        assertNull(state.statusMessage)
+        coordinator.completeDocumentExport(null, snapshot, state)
+        assertNull(state.pendingSnapshot)
+        assertNull(state.statusMessage)
+        coordinator.prepareExport(snapshot, state)
+        coordinator.completeDocumentExport(Mockito.mock(Uri::class.java), snapshot, state)
+        assertEquals(1, exportCount)
+        assertNull(state.pendingSnapshot)
+        assertFalse(state.statusIsError)
+        assertEquals("FIT export complete.", state.statusMessage)
+    }
+
     private fun coordinator(
         suggestFileName: (SessionExportSnapshot) -> String = { "session.fit" },
-        prepareTreeWrite: (onFolderUnavailable: (String) -> Unit) -> DocumentsFolderWritePreparation = {
+        prepareTreeWrite: (Boolean, (String) -> Unit) -> DocumentsFolderWritePreparation = { _, _ ->
             DocumentsFolderWritePreparation(
                 decision = DocumentsFolderWriteDecision.COMPLETE,
                 folderUri = null,

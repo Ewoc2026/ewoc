@@ -666,4 +666,30 @@
         <string name="menu_file_error_unsupported_next_step">Ouvrez-le dans l\'éditeur et remplacez les parties non prises en charge par des étapes structurées.</string>
         <string name="menu_file_help_review_after_import">Vérifiez l\'aperçu avant de commencer, surtout si le fichier vient d\'une autre application.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Distance</string>
+    <string name="distance_multiplier_value">Facteur de correction : %1$s</string>
+    <string name="distance_calibrate">Vérifier la distance</string>
+    <string name="distance_edit">Modifier le facteur de correction</string>
+    <string name="distance_enter_multiplier">Saisir le facteur de correction</string>
+    <string name="distance_calibration_title">Vérification de la distance</string>
+    <string name="distance_multiplier_title">Facteur de correction de distance</string>
+    <string name="distance_effect_hint">La modification s’applique à la distance des séances futures.</string>
+    <string name="distance_calibration_hint">Certains appareils d’entraînement indiquent une distance trop grande ou trop petite. Si nécessaire, vous pouvez corriger la distance affichée par Ewoc pour les séances futures.\n\nSi la distance semble correcte, vous n’avez rien à modifier.</string>
+    <string name="distance_comparison_guidance">Saisissez la distance réelle de la même séance. Ewoc l’utilise pour calculer un facteur de correction de distance pour les séances futures.</string>
+    <string name="distance_multiplier_hint">Avec un facteur de %1$s, Ewoc utilise telle quelle la distance envoyée par l’appareil. Un facteur plus petit réduit la distance utilisée par Ewoc et un facteur plus grand l’augmente.</string>
+    <string name="distance_ewoc_meters">Distance affichée par Ewoc (m)</string>
+    <string name="distance_reference_meters">Distance réelle (m)</string>
+    <string name="distance_multiplier_label">Facteur de correction</string>
+    <string name="distance_preview">Nouveau facteur de correction : %1$s</string>
+    <string name="distance_example_title">Exemple</string>
+    <string name="distance_example_trainer">Distance envoyée par l’appareil : %1$s m</string>
+    <string name="distance_example_ewoc">Distance utilisée par Ewoc : %1$s m</string>
+    <string name="distance_invalid_distances">Saisissez dans les deux champs une distance supérieure à zéro en mètres entiers.</string>
+    <string name="distance_invalid_comparison_factor">Le facteur de correction calculé à partir des distances n’est pas compris entre 0,001 et 100. Vérifiez que les distances sont correctes et qu’elles sont toutes deux saisies en mètres entiers.</string>
+    <string name="distance_invalid_multiplier">Saisissez un facteur de correction entre 0,001 et 100.</string>
+    <string name="distance_save">Enregistrer</string>
+    <string name="distance_skip">Ignorer</string>
+    <string name="distance_cancel">Annuler</string>
 </resources>

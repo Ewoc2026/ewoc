@@ -4273,7 +4273,7 @@ class SessionOrchestratorFlowTest {
     ): ByteArray {
         val rawCadence = (cadenceRpm * 2.0).toInt().coerceIn(0, 0xFFFF)
         return byteArrayOf(
-            0x04, 0x08,
+            0x04, 0x02, // cadence (bit 2) and heart rate (bit 9)
             0x00, 0x00,
             (rawCadence and 0xFF).toByte(),
             ((rawCadence shr 8) and 0xFF).toByte(),

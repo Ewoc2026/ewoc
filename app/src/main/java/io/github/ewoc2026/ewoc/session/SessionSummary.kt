@@ -20,4 +20,6 @@ data class SessionSummary(
     val maxHeartRate: Int?,
     val distanceMeters: Int?,
     val totalEnergyKcal: Int?,
+    val distanceMultiplier: Double = 1.0,
+    val isContinuationCheckpoint: Boolean = false,
 )

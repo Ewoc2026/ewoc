@@ -10,9 +10,11 @@ import org.junit.Test
 class SessionManagerRetentionTest {
 
     @Test
-    fun timelineRetentionCapsExportAndKeepsNewestSamples() {
+    fun liveWindowKeepsNewestSamplesWithoutTruncatingExport() {
         val clock = MutableClock(startMillis = 0L)
-        val manager = createManager(clock = clock, timelineRetentionSeconds = 5)
+        var liveWindow = emptyList<SessionSample>()
+        val manager = createManager(clock = clock, liveTimelineWindowSeconds = 5,
+            onTimelineSampleRecorded = { liveWindow = it })
 
         manager.startSession(ftpWatts = 250)
         for (second in 0..10) {
@@ -28,17 +30,19 @@ class SessionManagerRetentionTest {
         manager.stopSession()
 
         val timeline = manager.exportTimelineSnapshot()
-        assertEquals(5, timeline.size)
-        assertEquals(6_000L, timeline.first().timestampMillis)
+        assertEquals(11, timeline.size)
+        assertEquals(0L, timeline.first().timestampMillis)
+        assertEquals(5, liveWindow.size)
+        assertEquals(6_000L, liveWindow.first().timestampMillis)
         assertEquals(10_000L, timeline.last().timestampMillis)
-        assertEquals(106, timeline.first().powerWatts)
+        assertEquals(100, timeline.first().powerWatts)
         assertEquals(110, timeline.last().powerWatts)
     }
 
     @Test
     fun summaryMetricsStayStableWithDifferentTimelineRetentionWindows() {
-        val shortRetentionSummary = runSessionAndReturnSummary(timelineRetentionSeconds = 5)
-        val longRetentionSummary = runSessionAndReturnSummary(timelineRetentionSeconds = 10_000)
+        val shortRetentionSummary = runSessionAndReturnSummary(liveTimelineWindowSeconds = 5)
+        val longRetentionSummary = runSessionAndReturnSummary(liveTimelineWindowSeconds = 10_000)
 
         assertNotNull(shortRetentionSummary.actualTss)
         assertNotNull(longRetentionSummary.actualTss)
@@ -57,7 +61,9 @@ class SessionManagerRetentionTest {
     @Test
     fun retentionWindowIsClampedToAtLeastOneSample() {
         val clock = MutableClock(startMillis = 0L)
-        val manager = createManager(clock = clock, timelineRetentionSeconds = 0)
+        var liveWindow = emptyList<SessionSample>()
+        val manager = createManager(clock = clock, liveTimelineWindowSeconds = 0,
+            onTimelineSampleRecorded = { liveWindow = it })
 
         manager.startSession(ftpWatts = 250)
         for (second in 0..4) {
@@ -71,14 +77,22 @@ class SessionManagerRetentionTest {
         manager.stopSession()
 
         val timeline = manager.exportTimelineSnapshot()
-        assertEquals(1, timeline.size)
-        assertEquals(4_000L, timeline.single().timestampMillis)
-        assertEquals(204, timeline.single().powerWatts)
+        assertEquals(5, timeline.size)
+        assertEquals(1, liveWindow.size)
+        assertEquals(4_000L, liveWindow.single().timestampMillis)
+        assertEquals(204, liveWindow.single().powerWatts)
+
+        val stoppedSnapshot = requireNotNull(manager.buildExportSnapshot())
+        manager.resetToIdle()
+        assertEquals(emptyList<SessionSample>(), manager.exportTimelineSnapshot())
+        manager.startSession(ftpWatts = 250)
+        assertEquals(emptyList<SessionSample>(), manager.exportTimelineSnapshot())
+        assertEquals(5, stoppedSnapshot.timeline.size)
     }
 
-    private fun runSessionAndReturnSummary(timelineRetentionSeconds: Int): SessionSummary {
+    private fun runSessionAndReturnSummary(liveTimelineWindowSeconds: Int): SessionSummary {
         val clock = MutableClock(startMillis = 10_000L)
-        val manager = createManager(clock = clock, timelineRetentionSeconds = timelineRetentionSeconds)
+        val manager = createManager(clock = clock, liveTimelineWindowSeconds = liveTimelineWindowSeconds)
         manager.startSession(ftpWatts = 250)
         for (second in 0..120) {
             clock.currentMillis = 10_000L + second * 1_000L
@@ -97,14 +111,16 @@ class SessionManagerRetentionTest {
 
     private fun createManager(
         clock: MutableClock,
-        timelineRetentionSeconds: Int,
+        liveTimelineWindowSeconds: Int,
+        onTimelineSampleRecorded: (List<SessionSample>) -> Unit = {},
     ): SessionManager {
         return SessionManager(
             context = ContextWrapper(null),
             onStateUpdated = { _: SessionState -> },
+            onTimelineSampleRecorded = onTimelineSampleRecorded,
             nowMillis = { clock.currentMillis },
             persistSummary = { _, _ -> },
-            timelineRetentionSeconds = timelineRetentionSeconds,
+            liveTimelineWindowSeconds = liveTimelineWindowSeconds,
         )
     }
 

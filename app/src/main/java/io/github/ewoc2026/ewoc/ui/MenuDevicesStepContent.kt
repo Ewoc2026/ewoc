@@ -51,6 +51,7 @@ internal fun MenuDevicesStepContent(
     onDismissDeviceSelection: () -> Unit,
     isTwoColumn: Boolean = false,
     isDense: Boolean = false,
+    distanceSettingsContent: @Composable () -> Unit = {},
 ) {
     val pickerHeight = if (isDense) 160.dp else 280.dp
     if (isTwoColumn) {
@@ -72,6 +73,7 @@ internal fun MenuDevicesStepContent(
                     pickerMaxHeight = pickerHeight,
                     isCompact = isDense,
                 )
+                distanceSettingsContent()
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -87,6 +89,7 @@ internal fun MenuDevicesStepContent(
         }
     } else {
         DevicesSingleColumn(
+            distanceSettingsContent = distanceSettingsContent,
             state = state,
             onSearchFtmsDevices = onSearchFtmsDevices,
             onSearchHrDevices = onSearchHrDevices,
@@ -231,6 +234,7 @@ private fun DevicesToolsCard(
 /** Original single-column layout used on phones. */
 @Composable
 private fun DevicesSingleColumn(
+    distanceSettingsContent: @Composable () -> Unit,
     state: DevicesSectionState,
     onSearchFtmsDevices: () -> Unit,
     onSearchHrDevices: () -> Unit,
@@ -304,6 +308,7 @@ private fun DevicesSingleColumn(
             onDismissDeviceSelection = onDismissDeviceSelection,
             pickerMaxHeight = pickerMaxHeight,
         )
+        distanceSettingsContent()
         Spacer(modifier = Modifier.height(8.dp))
         if (state.ftmsSelected) {
             Text(
