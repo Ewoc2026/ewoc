@@ -3,6 +3,56 @@
 All notable public-release changes to this project are documented in this
 file.
 
+## [1.0.6] - 2026-12-06
+
+### Added
+
+- Device setup now includes a Distance section with one optional distance
+  multiplier. A one-time offer after the first ride with usable trainer distance
+  calculates the factor from matching Ewoc/reference distances. It can be
+  deferred to settings. A known factor can also be entered directly during
+  first calibration; subsequent changes use direct editing. The factor
+  defaults to 1.000, uses three decimal places and applies from the next ride.
+  The new controls are translated into all seven supported languages.
+- Distance comparison accepts whole metres, with separate guidance for invalid
+  distances and out-of-range correction factors. The direct editor shows a
+  live example of how 10,000 m changes with the factor that will be saved.
+  Reviewed wording explains the effect on future rides and uses clearer
+  settings actions in all seven languages.
+
+### Fixed
+
+- Distance calibration keeps its fields and preview scrollable above tall
+  Samsung keyboards in phone landscape, with Save and dismiss actions visible.
+- FTMS distance is read in metres without a trainer-specific division by ten.
+  More Data and grouped energy/HR/time flags are decoded at their standard
+  positions. Each ride uses one fixed factor for live distance, summary and FIT
+  records, including continuation segments; completed rides remain unchanged.
+- FIT export retains the complete ride timeline, including sessions longer
+  than one hour, while live-chart history remains bounded. FIT heart-rate,
+  cadence and power statistics now include the earlier retained samples.
+- Explicit FIT export opens Android's save-location picker when the optional
+  default folder is missing or its permission has been revoked. Cancellation
+  preserves the summary for another attempt; auto-save remains noninteractive.
+
+### Upgrading
+
+Removing the previous fixed division by ten can change the displayed distance
+after updating. If a trainer reports ten times the expected distance, set the
+correction factor to **0.100** in **Device setup → Distance**. A known factor
+can be entered before the first ride. Keep **1.000** when the distance is
+already correct. Changes affect future rides; completed rides stay unchanged.
+See the [distance guide](docs/user-guide/getting-started.md#calibrate-distance).
+
+Codex implemented these changes after operator approval and verified them with
+JVM, emulator and physical Samsung UI tests. The operator rode a Tunturi while
+Codex coordinated and verified live/summary/FIT agreement on A36 and tablet.
+Hardware coverage was limited to a Tunturi E80-197; Elite hardware and an
+independent physical-distance reference were unavailable. Long-timeline FIT
+coverage is automated. Codex also implemented the reviewed copy and checked
+the revised calibration UI on A36/tablet in both orientations, and prepared the
+updated user guidance and store screenshots.
+
 ## [1.0.5] - 2026-11-19
 
 ### Added

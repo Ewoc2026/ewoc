@@ -27,6 +27,8 @@ before each release is tagged.
 - Built-in Android workout editor
 - Compose Desktop workout editor
 - Live session metrics and post-session summary
+- Optional distance correction, calculated from matching ride distances or
+  entered directly, with an example showing its effect on future rides
 - FIT export and local save/share flows
 - Local debug/mock-trainer tooling for development
 
@@ -84,6 +86,9 @@ git diff --check
 
 Final trainer-sensitive behavior should be validated on real hardware, not only
 with the debug mock trainer.
+
+Codex implemented and tested the distance-correction feature under operator
+direction. The operator performed the trainer rides used in its validation.
 
 ## Documentation
 

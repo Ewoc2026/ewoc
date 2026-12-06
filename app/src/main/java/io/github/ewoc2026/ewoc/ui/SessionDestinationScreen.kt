@@ -213,7 +213,7 @@ internal fun SessionScreen(
     )
     val distanceValue = stringResource(
         R.string.summary_distance_value,
-        format0(logicalDistanceMeters ?: bikeData?.totalDistanceMeters, unknown)
+        format0(logicalDistanceMeters, unknown)
     )
     val kcalValue = stringResource(
         R.string.session_kcal_value,

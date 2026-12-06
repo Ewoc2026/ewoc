@@ -170,6 +170,8 @@ class MainActivity : ComponentActivity() {
                 )
             }
             MainActivityContent(
+                distanceCalibrationState = viewModel.distanceCalibration.state,
+                onDistanceCalibrationAction = viewModel.distanceCalibration::onAction,
                 model = MainActivityUiModelFactory.create(
                     viewModel = viewModel,
                     currentScreen = currentScreen,

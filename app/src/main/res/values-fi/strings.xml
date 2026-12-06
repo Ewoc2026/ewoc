@@ -666,4 +666,30 @@
         <string name="baseline_fitness_test_advisory_dialog_title">ERG-ohjaus ei ole käytettävissä</string>
         <string name="baseline_fitness_test_advisory_dialog_body">Trainerin ohjausta ei voitu ottaa käyttöön. Voit jatkaa neuvovassa tilassa, jossa tavoite näytetään ohjeena mutta tahti on manuaalinen.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Matka</string>
+    <string name="distance_multiplier_value">Korjauskerroin: %1$s</string>
+    <string name="distance_calibrate">Tarkista matka</string>
+    <string name="distance_edit">Muuta korjauskerrointa</string>
+    <string name="distance_enter_multiplier">Syötä korjauskerroin</string>
+    <string name="distance_calibration_title">Matkan tarkistus</string>
+    <string name="distance_multiplier_title">Matkan korjauskerroin</string>
+    <string name="distance_effect_hint">Muutos vaikuttaa tulevien harjoitusten matkaan.</string>
+    <string name="distance_calibration_hint">Jotkin harjoituslaitteet ilmoittavat matkan liian suurena tai pienenä. Tarvittaessa voit korjata Ewocin näyttämää matkaa tulevia harjoituksia varten.\n\nJos matka näyttää oikealta, mitään ei tarvitse muuttaa.</string>
+    <string name="distance_comparison_guidance">Syötä saman harjoituksen todellinen matka. Ewoc laskee sen perusteella matkan korjauskertoimen tulevia harjoituksia varten.</string>
+    <string name="distance_multiplier_hint">Kertoimella %1$s Ewoc käyttää harjoituslaitteen lähettämää matkaa sellaisenaan. Pienempi kerroin pienentää Ewocin käyttämää matkaa ja suurempi suurentaa sitä.</string>
+    <string name="distance_ewoc_meters">Ewocin näyttämä matka (m)</string>
+    <string name="distance_reference_meters">Todellinen matka (m)</string>
+    <string name="distance_multiplier_label">Korjauskerroin</string>
+    <string name="distance_preview">Uusi korjauskerroin: %1$s</string>
+    <string name="distance_example_title">Esimerkki</string>
+    <string name="distance_example_trainer">Harjoituslaitteen lähettämä matka: %1$s m</string>
+    <string name="distance_example_ewoc">Ewocin käyttämä matka: %1$s m</string>
+    <string name="distance_invalid_distances">Syötä molempiin kenttiin nollaa suurempi matka kokonaisina metreinä.</string>
+    <string name="distance_invalid_comparison_factor">Matkoista laskettu korjauskerroin ei ole välillä 0,001–100. Tarkista, että matkalukemat ovat oikein ja molemmat on syötetty kokonaisina metreinä.</string>
+    <string name="distance_invalid_multiplier">Syötä korjauskerroin väliltä 0,001–100.</string>
+    <string name="distance_save">Tallenna</string>
+    <string name="distance_skip">Ohita</string>
+    <string name="distance_cancel">Peruuta</string>
 </resources>

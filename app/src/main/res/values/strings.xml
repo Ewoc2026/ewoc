@@ -677,4 +677,30 @@
         <string name="menu_file_error_unsupported_next_step">Open it in the editor and replace unsupported parts with structured steps.</string>
         <string name="menu_file_help_review_after_import">Review the preview before starting, especially if the file came from another app.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Distance</string>
+    <string name="distance_multiplier_value">Correction factor: %1$s</string>
+    <string name="distance_calibrate">Check distance</string>
+    <string name="distance_edit">Change correction factor</string>
+    <string name="distance_enter_multiplier">Enter correction factor</string>
+    <string name="distance_calibration_title">Distance check</string>
+    <string name="distance_multiplier_title">Distance correction factor</string>
+    <string name="distance_effect_hint">Changes apply to distance in future rides.</string>
+    <string name="distance_calibration_hint">Some trainers report distances that are too long or too short. If needed, you can correct the distance shown by Ewoc for future rides.\n\nIf the distance looks right, you do not need to change anything.</string>
+    <string name="distance_comparison_guidance">Enter the actual distance for the same ride. Ewoc uses it to calculate a distance correction factor for future rides.</string>
+    <string name="distance_multiplier_hint">With a factor of %1$s, Ewoc uses the distance sent by the trainer as it is. A lower factor reduces the distance used by Ewoc and a higher factor increases it.</string>
+    <string name="distance_ewoc_meters">Distance shown by Ewoc (m)</string>
+    <string name="distance_reference_meters">Actual distance (m)</string>
+    <string name="distance_multiplier_label">Correction factor</string>
+    <string name="distance_preview">New correction factor: %1$s</string>
+    <string name="distance_example_title">Example</string>
+    <string name="distance_example_trainer">Distance sent by the trainer: %1$s m</string>
+    <string name="distance_example_ewoc">Distance used by Ewoc: %1$s m</string>
+    <string name="distance_invalid_distances">Enter a distance greater than zero in whole metres in both fields.</string>
+    <string name="distance_invalid_comparison_factor">The correction factor calculated from the distances is outside the range 0.001–100. Check that the distances are correct and both are entered in whole metres.</string>
+    <string name="distance_invalid_multiplier">Enter a correction factor between 0.001 and 100.</string>
+    <string name="distance_save">Save</string>
+    <string name="distance_skip">Skip</string>
+    <string name="distance_cancel">Cancel</string>
 </resources>

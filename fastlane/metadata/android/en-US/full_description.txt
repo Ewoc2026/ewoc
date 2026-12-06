@@ -8,6 +8,11 @@ You can ride bundled workouts, import workouts from ZWO, legacy XML, or Ewoc
 EWO files, use the built-in Android workout editor, or ride without a
 structured workout in telemetry-only mode.
 
+If your trainer reports an incorrect distance, an optional correction factor
+can adjust it for future rides. Compare distances from the same ride in whole
+metres, or enter a known factor and see an example of its effect. Completed
+rides stay unchanged.
+
 Ewoc is local-first. It does not include paid feature gates, Google Play
 Billing, AI workout generation, support-bundle uploads, Health Connect data
 reads, advertising, analytics, or a backend account.
@@ -15,3 +20,6 @@ reads, advertising, analytics, or a backend account.
 Trainer-sensitive behavior still depends on the trainer model and firmware.
 For best results, use an FTMS-compatible smart trainer or exercise bike and
 keep other trainer-control apps disconnected while riding.
+
+Codex implemented and tested the distance-correction feature. The operator
+selected its wording and performed the trainer rides used in validation.

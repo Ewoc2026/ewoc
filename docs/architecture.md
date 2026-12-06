@@ -250,6 +250,8 @@ Responsibilities:
 - `app/src/main/java/io/github/ewoc2026/ewoc/AiAssistantUiState.kt`
 - `app/src/main/java/io/github/ewoc2026/ewoc/ConnectionRecoveryUiState.kt`
 - `app/src/main/java/io/github/ewoc2026/ewoc/ProfileSettingsUiState.kt`
+- `app/src/main/java/io/github/ewoc2026/ewoc/DistanceCalibrationCoordinator.kt`
+- `app/src/main/java/io/github/ewoc2026/ewoc/DistanceCalibrationSettingsStorage.kt`
 - `app/src/main/java/io/github/ewoc2026/ewoc/SessionRuntimeUiState.kt`
 - `app/src/main/java/io/github/ewoc2026/ewoc/SessionStartEligibilityUiState.kt`
 - `app/src/main/java/io/github/ewoc2026/ewoc/SummaryFitUiState.kt`
@@ -461,6 +463,10 @@ Responsibilities:
   `SummaryFitExportCoordinator` so SAF fallback policy, explicit create-document completion,
   and final status mapping stay testable without moving pending export state out of the
   ViewModel layer.
+- Pass the caller's picker policy through the initial folder-readiness check.
+  An explicit FIT export can use CreateDocument when the optional default
+  folder is absent or inaccessible; auto-save reports the problem without
+  opening a picker. Cancellation preserves the summary for a later attempt.
 - Delegate summary FIT export preference persistence and acknowledgement messaging through
   `SummaryFitExportPreferenceCoordinator` so preference/status policy stays testable without
   branching inline in `MainViewModel`.
@@ -717,6 +723,11 @@ Responsibilities:
 Responsibilities:
 - Aggregate power/cadence/HR/session duration data.
 - Compute summary metrics including Actual TSS.
+- Retain the full per-second session timeline for export separately from the
+  bounded live-chart window (600 samples by default). Both collections share
+  immutable samples; each live update copies only the bounded window. Full
+  export history remains in memory and grows with ride duration, then is
+  cleared on a fresh session or reset. This is not process-death recovery.
 - Preserve logical cumulative `distance` / `energy` totals even when a trainer
   restarts those counters after a fresh FTMS transport/session start by
   applying explicit app-owned offsets.
@@ -724,6 +735,36 @@ Responsibilities:
   one stopped segment forward into the next fresh telemetry-only start and
   merging the resulting summary/export timeline afterward.
 - Persist session summaries.
+
+Distance calibration (implemented by Codex under the operator's approved #7
+design) keeps standard metre decoding separate from user adjustment.
+`DistanceCalibrationCoordinator` owns the optional first-summary offer,
+editable drafts and explicit save. Preferences store the app-wide factor,
+prompt-shown flag and calibration-completed flag separately. A value of 1.000
+can therefore be a completed calibration. Comparison inputs use positive whole
+metres from the same ride; the factor is rounded to three decimal places and
+bounded to 0.001–100. Both comma and point decimal separators are accepted for
+the factor, while fractional distance inputs are rejected. The coordinator
+distinguishes invalid distance input from a ratio outside the factor range.
+Initial calibration also offers the existing direct editor for a known factor.
+Switching input mode does not persist settings or complete calibration; only
+a valid explicit Save does. Cancelling leaves the settings helper available.
+The direct editor's illustrative 10,000 m example uses the same rounded valid
+factor as its preview and Save; invalid input hides the example.
+
+`SessionManager` latches the factor at a fresh logical ride start and retains
+it across continuation segments. Continuation arming captures unscaled counters
+inside SessionManager instead of deriving them from a corrected summary.
+Intermediate checkpoint summaries do not trigger the calibration offer; the
+final combined summary can. Its transport-bridge counters stay unscaled;
+the common output boundary supplies corrected integer metres to live state,
+timeline records and summaries. The summary retains the factor used, so
+calibration never depends on a later setting. Existing summary/export snapshots
+remain immutable. The live screen does not fall back to unscaled raw distance.
+Calibration arithmetic and coordinator behavior have JVM coverage; Android
+flow tests cover both input routes, errors, persistence and settings actions.
+Physical trainer coverage is limited to the Tunturi E80-197, without an
+independent physical-distance reference or Elite hardware.
 
 Current continuation note:
 - Same-session FTMS reconnect variants did not restore rider-local manual

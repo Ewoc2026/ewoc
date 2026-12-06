@@ -666,4 +666,30 @@
         <string name="menu_file_error_unsupported_next_step">Ábrelo en el editor y sustituye las partes no compatibles por pasos estructurados.</string>
         <string name="menu_file_help_review_after_import">Revisa la vista previa antes de empezar, sobre todo si el archivo viene de otra app.</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">Distancia</string>
+    <string name="distance_multiplier_value">Factor de corrección: %1$s</string>
+    <string name="distance_calibrate">Comprobar distancia</string>
+    <string name="distance_edit">Cambiar factor de corrección</string>
+    <string name="distance_enter_multiplier">Introducir factor de corrección</string>
+    <string name="distance_calibration_title">Comprobación de distancia</string>
+    <string name="distance_multiplier_title">Factor de corrección de distancia</string>
+    <string name="distance_effect_hint">El cambio afecta a la distancia de los entrenamientos futuros.</string>
+    <string name="distance_calibration_hint">Algunos aparatos de ejercicio indican una distancia mayor o menor de la que corresponde. Si es necesario, puedes corregir la distancia que muestra Ewoc para los entrenamientos futuros.\n\nSi la distancia parece correcta, no necesitas cambiar nada.</string>
+    <string name="distance_comparison_guidance">Introduce la distancia real del mismo entrenamiento. Ewoc la utiliza para calcular un factor de corrección de distancia para los entrenamientos futuros.</string>
+    <string name="distance_multiplier_hint">Con un factor de %1$s, Ewoc utiliza la distancia enviada por el aparato sin modificarla. Un factor menor reduce la distancia utilizada por Ewoc y uno mayor la aumenta.</string>
+    <string name="distance_ewoc_meters">Distancia que muestra Ewoc (m)</string>
+    <string name="distance_reference_meters">Distancia real (m)</string>
+    <string name="distance_multiplier_label">Factor de corrección</string>
+    <string name="distance_preview">Nuevo factor de corrección: %1$s</string>
+    <string name="distance_example_title">Ejemplo</string>
+    <string name="distance_example_trainer">Distancia enviada por el aparato: %1$s m</string>
+    <string name="distance_example_ewoc">Distancia utilizada por Ewoc: %1$s m</string>
+    <string name="distance_invalid_distances">Introduce en ambos campos una distancia mayor que cero en metros enteros.</string>
+    <string name="distance_invalid_comparison_factor">El factor de corrección calculado a partir de las distancias no está entre 0,001 y 100. Comprueba que las distancias sean correctas y que ambas estén introducidas en metros enteros.</string>
+    <string name="distance_invalid_multiplier">Introduce un factor de corrección entre 0,001 y 100.</string>
+    <string name="distance_save">Guardar</string>
+    <string name="distance_skip">Omitir</string>
+    <string name="distance_cancel">Cancelar</string>
 </resources>

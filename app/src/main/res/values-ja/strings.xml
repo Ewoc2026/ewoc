@@ -666,4 +666,30 @@
         <string name="menu_file_error_unsupported_next_step">エディタで開き、未対応の部分を構造化ステップに置き換えてください。</string>
         <string name="menu_file_help_review_after_import">開始前にプレビューを確認してください。特に他のアプリから来たファイルでは重要です。</string>
 
+
+    <!-- Distance calibration -->
+    <string name="distance_settings_title">距離</string>
+    <string name="distance_multiplier_value">補正係数: %1$s</string>
+    <string name="distance_calibrate">距離を確認</string>
+    <string name="distance_edit">補正係数を変更</string>
+    <string name="distance_enter_multiplier">補正係数を入力</string>
+    <string name="distance_calibration_title">距離の確認</string>
+    <string name="distance_multiplier_title">距離の補正係数</string>
+    <string name="distance_effect_hint">変更は今後のトレーニングの距離に適用されます。</string>
+    <string name="distance_calibration_hint">トレーニング機器によっては、距離が実際より大きく、または小さく報告されることがあります。必要に応じて、今後のトレーニングでEwocに表示される距離を補正できます。\n\n距離が正しいと思われる場合は、何も変更する必要はありません。</string>
+    <string name="distance_comparison_guidance">同じトレーニングの実際の距離を入力してください。Ewocはその値から、今後のトレーニングに使う距離の補正係数を計算します。</string>
+    <string name="distance_multiplier_hint">係数が%1$sの場合、Ewocは機器から送信された距離をそのまま使用します。小さい係数ではEwocが使用する距離が減り、大きい係数では増えます。</string>
+    <string name="distance_ewoc_meters">Ewocに表示された距離 (m)</string>
+    <string name="distance_reference_meters">実際の距離 (m)</string>
+    <string name="distance_multiplier_label">補正係数</string>
+    <string name="distance_preview">新しい補正係数: %1$s</string>
+    <string name="distance_example_title">例</string>
+    <string name="distance_example_trainer">機器から送信された距離: %1$s m</string>
+    <string name="distance_example_ewoc">Ewocが使用する距離: %1$s m</string>
+    <string name="distance_invalid_distances">両方の欄に、0より大きい距離をメートル単位の整数で入力してください。</string>
+    <string name="distance_invalid_comparison_factor">距離から計算された補正係数が0.001～100の範囲外です。両方の距離が正しく、メートル単位の整数で入力されているか確認してください。</string>
+    <string name="distance_invalid_multiplier">0.001～100の範囲で補正係数を入力してください。</string>
+    <string name="distance_save">保存</string>
+    <string name="distance_skip">スキップ</string>
+    <string name="distance_cancel">キャンセル</string>
 </resources>

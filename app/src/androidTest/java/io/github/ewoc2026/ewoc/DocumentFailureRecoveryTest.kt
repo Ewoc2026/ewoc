@@ -35,7 +35,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Exercises real document-picker callbacks and Android storage after the R1/R4 fixes.
+ * Exercises real document-picker callbacks and Android storage recovery, including issue #6.
  * Summary metrics are a fixture, not evidence of a trainer session. Only the failing FIT
  * target is delivered directly to the callback: a deleted MediaStore row cannot be picked.
  */
@@ -56,7 +56,9 @@ class DocumentFailureRecoveryTest {
         // Do not leave the next activity launch pointing at a fixture deleted by this test.
         WorkoutSelectionSettingsStorage.clear(context)
         createdUris.forEach { context.contentResolver.delete(it, null, null) }
-        exportedFileName?.let { shell("rm -f /sdcard/Download/$it") }
+        exportedFileName?.let {
+            shell("rm -f /sdcard/Download/$it /sdcard/Documents/EwocR1R4/$it")
+        }
         if (createdFolder) {
             SafSharedFolderSettingsStorage.saveTreeUri(context, null)
             context.contentResolver.persistedUriPermissions.filter {
@@ -111,6 +113,71 @@ class DocumentFailureRecoveryTest {
     @Test
     fun deletedDestinationShowsErrorThenPickerCancelAndRetryPreserveSummary() {
         linkTestFolderThroughPicker()
+        val summary = showCompletedSummary()
+
+        val deletedTarget = createDownload("r4-deleted.fit", "")
+        assertEquals(1, context.contentResolver.delete(deletedTarget, null, null))
+        createdUris.remove(deletedTarget)
+        val openError = runCatching {
+            context.contentResolver.openOutputStream(deletedTarget, "w")?.close()
+        }.exceptionOrNull()
+        assertTrue("A real Android provider must reject the deleted target: $openError",
+            openError is FileNotFoundException)
+        composeRule.runOnIdle {
+            viewModel().onSessionFitExportTargetSelected(deletedTarget)
+            assertTrue(viewModel().summaryFitExportStatusIsErrorState.value)
+            assertEquals(summary, viewModel().uiState.summary.value)
+            assertEquals(AppScreen.SUMMARY, viewModel().uiState.screen.value)
+        }
+        val error = requireNotNull(viewModel().summaryFitExportStatusMessageState.value)
+        composeRule.onNodeWithText(error).performScrollTo().assertIsDisplayed()
+        capture("r4-open-failure")
+
+        checkPickerCancelAndRetry(summary, label = "r4", forceDebugFallback = true)
+    }
+
+    @Test
+    fun missingDefaultFolderOpensPickerAndPreservesSummaryOnCancelAndRetry() {
+        composeRule.runOnIdle {
+            assertFalse(viewModel().documentsFolderReadyState.value)
+            assertFalse(viewModel().documentsFolderAccessLostState.value)
+        }
+        val summary = showCompletedSummary()
+        checkPickerCancelAndRetry(summary, label = "issue6-unconfigured", forceDebugFallback = false)
+    }
+
+    @Test
+    fun revokedFolderPermissionOpensPickerAndPreservesSummaryOnCancelAndRetry() {
+        linkTestFolderThroughPicker()
+        val grant = context.contentResolver.persistedUriPermissions.single {
+            it.uri.toString().contains("EwocR1R4")
+        }
+        context.contentResolver.releasePersistableUriPermission(grant.uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        assertFalse(context.contentResolver.persistedUriPermissions.any { it.uri == grant.uri })
+        val summary = showCompletedSummary()
+        checkPickerCancelAndRetry(summary, label = "issue6-revoked", forceDebugFallback = false)
+    }
+
+    @Test
+    fun configuredFolderStillExportsDirectlyWithoutPicker() {
+        linkTestFolderThroughPicker()
+        val summary = showCompletedSummary()
+        exportedFileName = FitExportService.suggestedFileName(summary)
+        composeRule.onNodeWithText(context.getString(R.string.summary_export_fit))
+            .performScrollTo().assertIsEnabled().performClick()
+        composeRule.runOnIdle {
+            assertFalse(viewModel().summaryFitExportStatusIsErrorState.value)
+            assertEquals(context.getString(R.string.summary_fit_export_success),
+                viewModel().summaryFitExportStatusMessageState.value)
+        }
+        val bytes = shell("cat /sdcard/Documents/EwocR1R4/$exportedFileName")
+        assertTrue(bytes.size > 14)
+        assertEquals(".FIT", String(bytes.copyOfRange(8, 12), Charsets.US_ASCII))
+        capture("issue6-configured-success")
+    }
+
+    private fun showCompletedSummary(): SessionSummary {
         val summary = SessionSummary(
             startTimestampMillis = 1_705_000_000_000L,
             stopTimestampMillis = 1_705_000_060_000L,
@@ -143,26 +210,16 @@ class DocumentFailureRecoveryTest {
             assertNotNull(vm.prepareSessionFitExport())
         }
 
-        val deletedTarget = createDownload("r4-deleted.fit", "")
-        assertEquals(1, context.contentResolver.delete(deletedTarget, null, null))
-        createdUris.remove(deletedTarget)
-        val openError = runCatching {
-            context.contentResolver.openOutputStream(deletedTarget, "w")?.close()
-        }.exceptionOrNull()
-        assertTrue("A real Android provider must reject the deleted target: $openError",
-            openError is FileNotFoundException)
-        composeRule.runOnIdle {
-            viewModel().onSessionFitExportTargetSelected(deletedTarget)
-            assertTrue(viewModel().summaryFitExportStatusIsErrorState.value)
-            assertEquals(summary, viewModel().uiState.summary.value)
-            assertEquals(AppScreen.SUMMARY, viewModel().uiState.screen.value)
-        }
-        val error = requireNotNull(viewModel().summaryFitExportStatusMessageState.value)
-        composeRule.onNodeWithText(error).performScrollTo().assertIsDisplayed()
-        capture("r4-open-failure")
+        return summary
+    }
 
-        requestExportThroughPicker()
-        capture("r4-picker-before-cancel")
+    private fun checkPickerCancelAndRetry(
+        summary: SessionSummary,
+        label: String,
+        forceDebugFallback: Boolean,
+    ) {
+        requestExportThroughPicker(forceDebugFallback)
+        capture("$label-picker-before-cancel")
         cancelPicker()
         composeRule.runOnIdle {
             assertEquals(summary, viewModel().uiState.summary.value)
@@ -170,10 +227,10 @@ class DocumentFailureRecoveryTest {
             assertFalse(viewModel().summaryFitExportStatusIsErrorState.value)
             assertNull(exportState.pendingFitExportSnapshot)
         }
-        capture("r4-picker-cancelled")
+        capture("$label-picker-cancelled")
 
         exportedFileName = FitExportService.suggestedFileName(summary)
-        requestExportThroughPicker()
+        requestExportThroughPicker(forceDebugFallback)
         openDownloads()
         clickSystemNode { it.text?.toString().equals("Save", ignoreCase = true) }
         waitForApp()
@@ -189,8 +246,8 @@ class DocumentFailureRecoveryTest {
         assertTrue("A real destination must contain a FIT payload", bytes.size > 14)
         assertEquals(".FIT", String(bytes.copyOfRange(8, 12), Charsets.US_ASCII))
         val evidence = File(context.getExternalFilesDir(null), "r1-r4-evidence").apply { mkdirs() }
-        File(evidence, "recovered-export.fit").writeBytes(bytes)
-        capture("r4-retry-success")
+        File(evidence, "$label-export.fit").writeBytes(bytes)
+        capture("$label-retry-success")
     }
 
     private fun importThroughPicker(name: String) {
@@ -204,12 +261,12 @@ class DocumentFailureRecoveryTest {
         waitForApp()
     }
 
-    private fun requestExportThroughPicker() {
+    private fun requestExportThroughPicker(forceDebugFallback: Boolean) {
         composeRule.waitUntil(timeoutMillis = 10_000) { composeRule.activity.hasWindowFocus() }
         composeRule.runOnIdle {
             // The app's normal FIT path writes to its linked folder. Use its existing one-shot
             // debug fallback to exercise the real CreateDocument picker and result callback.
-            viewModel().armDebugDocumentsFolderWriteFailureOnce()
+            if (forceDebugFallback) viewModel().armDebugDocumentsFolderWriteFailureOnce()
         }
         composeRule.onNodeWithText(context.getString(R.string.summary_export_fit))
             .performScrollTo().assertIsEnabled().performClick()

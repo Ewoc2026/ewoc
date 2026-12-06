@@ -1,10 +1,21 @@
 # F-Droid Status
 
-Updated: 2026-11-19
+Updated: 2026-12-06
 
 Codex published the operator-approved Android release and verified its source,
-download, signature and local F-Droid build. This record distinguishes the
-GitHub release from the pending F-Droid distribution step.
+download, signature and local F-Droid build. On 24 November, Codex also
+verified F-Droid's production build, catalogue availability and distributed APK.
+
+## Version 1.0.6 Release Preparation
+
+Android **1.0.6 / code 10** contains the approved FIT-export and
+distance-calibration corrections. The operator reviewed its publication text
+and screenshots and authorized release on 6 December. Codex is publishing it
+through the existing reproducible-reference workflow. At the pre-publication
+check, F-Droid metadata and its catalogue still list **1.0.5 / code 9**.
+Tag-based auto updates remain enabled; no packaging-contract change is needed.
+The dated distribution evidence and metadata draft below describe that verified
+1.0.5 baseline, not completed F-Droid distribution of 1.0.6.
 
 ## Published Android APK
 
@@ -12,7 +23,7 @@ GitHub release from the pending F-Droid distribution step.
 - License: `GPL-3.0-or-later`.
 - Source: <https://github.com/Ewoc2026/ewoc>.
 - Issues: <https://github.com/Ewoc2026/ewoc/issues>.
-- GitHub Android version: `1.0.5` / code `9`.
+- GitHub and F-Droid Android version: `1.0.5` / code `9`.
 - Release: <https://github.com/Ewoc2026/ewoc/releases/tag/v1.0.5>.
 - Reference APK: <https://github.com/Ewoc2026/ewoc/releases/download/v1.0.5/ewoc-1.0.5-rb.apk>.
 - Source tag: `v1.0.5`.
@@ -20,7 +31,7 @@ GitHub release from the pending F-Droid distribution step.
 - Reference APK SHA-256:
   `5fd70df728bdaedccee23ac3fe80330c0cf1ad3719c531a7e21c7ce6c40a8baa`.
 
-## Release Verification and F-Droid Progress
+## Release and Distribution Verification
 
 Android `1.0.5` / code `9` adds recovery from malformed workout-format
 fields, FIT destination-opening failures, and inaccessible stored workout
@@ -36,14 +47,23 @@ and published `Binaries` URL, passed source scanning, reproduced the prepared
 unsigned APK, and passed the signed-reference comparison and allowed-signer
 check. This is local build evidence, not an F-Droid production-server result.
 
-F-Droid's [package catalogue](https://f-droid.org/packages/io.github.ewoc2026.ewoc/)
-and upstream metadata still list `1.0.4` / code `8` at the 19 November check.
-The existing `AutoUpdateMode: Version` / `UpdateCheckMode: Tags` configuration
-detected 1.0.5 and generated the exact expected version 9 recipe locally.
-No manual metadata correction or duplicate merge request is needed. F-Droid's
-own update, build and publication remain pending confirmation.
+F-Droid's automatic [MR !58232](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/58232)
+merged on 20 November with the exact verified version 9 recipe. At the
+24 November 03:10 Europe/Helsinki check, the
+[package catalogue](https://f-droid.org/packages/io.github.ewoc2026.ewoc/)
+suggests `1.0.5` / code `9`, added on 23 November. The
+[production log](https://f-droid.org/repo/io.github.ewoc2026.ewoc_9.log.gz)
+confirms successful building from the source commit above, comparison against
+the GitHub APK and acceptance of the expected signer.
 
-`docs/fdroiddata-metadata-draft.yml` records that expected recipe while preserving
+The [F-Droid APK](https://f-droid.org/repo/io.github.ewoc2026.ewoc_9.apk) is
+byte-identical to the prepared signed package and matches the previously
+verified GitHub download hash. Static inspection confirms its version and
+valid signature. Distribution is verified; no F-Droid client installation or
+trainer ride was performed in this status-only check. Earlier runtime limits
+remain unchanged.
+
+`docs/fdroiddata-metadata-draft.yml` records that verified recipe while preserving
 the published build history. It does not submit metadata. The immutable release
 tag stays on the verified APK source; later documentation changes do not retag
 or rebuild the already published package.

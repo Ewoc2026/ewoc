@@ -4,9 +4,37 @@ import io.github.ewoc2026.ewoc.session.SessionSample
 import io.github.ewoc2026.ewoc.session.SessionSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import android.content.ContextWrapper
+import io.github.ewoc2026.ewoc.ftms.IndoorBikeData
+import io.github.ewoc2026.ewoc.session.SessionManager
 import org.junit.Test
 
 class FitExportServiceTest {
+    @Test
+    fun calibratedRideWritesTheSameDistanceToRecordsLapAndSessionWithoutRetroactiveChanges() {
+        var now = 1_705_000_000_000L
+        var multiplier = 0.1
+        val manager = SessionManager(
+            context = ContextWrapper(null), onStateUpdated = {}, nowMillis = { now },
+            persistSummary = { _, _ -> }, distanceMultiplierProvider = { multiplier },
+        )
+        manager.startSession(250)
+        manager.updateBikeData(io.github.ewoc2026.ewoc.ftms.parseIndoorBikeData(
+            byteArrayOf(0x10, 0, 0, 0, 0x10, 0x27, 0), // 10000 m
+        ))
+        now += 1_000
+        manager.stopSession()
+        val snapshot = manager.buildExportSnapshot()!!
+        val bytes = FitExportService.buildFitBytes(snapshot)
+        assertEquals(1000, snapshot.summary.distanceMeters)
+        assertTrue(parseAllDataFieldDetails(bytes, 20).all { it.getValue(5).value == 100_000L })
+        assertEquals(100_000L, parseFirstDataFields(bytes, 19)[9])
+        assertEquals(100_000L, parseFirstDataFields(bytes, 18)[9])
+        multiplier = 2.0
+        assertTrue(bytes.contentEquals(FitExportService.buildFitBytes(manager.buildExportSnapshot()!!)))
+        assertEquals(crc16(bytes, bytes.size - 2), readUInt16LittleEndian(bytes, bytes.size - 2))
+    }
+
     @Test
     fun buildFitBytes_containsRequiredMessagesAndValidCrc() {
         val summary = SessionSummary(
@@ -278,6 +306,65 @@ class FitExportServiceTest {
         assertEquals(240_000L, sessionFields[7])
         assertEquals(180_000L, sessionFields[8])
         assertEquals(180_000L, activityFields[0])
+    }
+
+    @Test
+    fun twoHourSessionExportsAllRecordsAndWholeRideStatisticsAcrossPause() {
+        val start = 1_705_000_000_000L
+        var now = start
+        var largestLiveWindow = 0
+        val manager = SessionManager(
+            context = ContextWrapper(null),
+            onStateUpdated = {},
+            onTimelineSampleRecorded = { largestLiveWindow = maxOf(largestLiveWindow, it.size) },
+            nowMillis = { now },
+            persistSummary = { _, _ -> },
+        )
+        manager.startSession(ftpWatts = 250)
+        for (second in 0 until 7_200) {
+            now = start + second * 1_000L + if (second >= 3_600) 300_000L else 0L
+            if (second == 3_600) {
+                now -= 300_000L
+                manager.pauseSessionActivity()
+                now += 300_000L
+                manager.resumeSessionActivity()
+            }
+            val early = second < 3_600
+            manager.updateBikeData(IndoorBikeData(
+                valid = true,
+                instantaneousSpeedKmh = null, averageSpeedKmh = null,
+                instantaneousCadenceRpm = if (early) 100.0 else 80.0,
+                averageCadenceRpm = null, totalDistanceMeters = second * 5,
+                resistanceLevel = null, instantaneousPowerW = if (early) 300 else 100,
+                averagePowerW = null, totalEnergyKcal = null, energyPerHourKcal = null,
+                energyPerMinuteKcal = null, heartRateBpm = if (early) 160 else 120,
+                metabolicEquivalent = null, elapsedTimeSeconds = null, remainingTimeSeconds = null,
+            ))
+        }
+        now = start + 7_500_000L
+        manager.stopSession()
+        val snapshot = requireNotNull(manager.buildExportSnapshot())
+        val bytes = FitExportService.buildFitBytes(snapshot)
+        val records = parseAllDataFieldDetails(bytes, 20)
+        val startFit = (start - 631_065_600_000L) / 1_000L
+
+        assertEquals(7_201, records.size)
+        assertEquals(startFit, records.first().getValue(253).value)
+        assertEquals(startFit + 7_500, records.last().getValue(253).value)
+        assertTrue(records.none { it.getValue(253).value in startFit + 3_600 until startFit + 3_900 })
+        assertEquals(300L, records.first().getValue(7).value)
+        assertEquals(100L, records.last().getValue(7).value)
+        assertEquals(600, largestLiveWindow)
+        val session = parseFirstDataFields(bytes, 18)
+        assertEquals(7_500_000L, session[7])
+        assertEquals(7_200_000L, session[8])
+        assertEquals(140L, session[16])
+        assertEquals(160L, session[17])
+        assertEquals(90L, session[18])
+        assertEquals(100L, session[19])
+        assertEquals(200L, session[20])
+        assertEquals(300L, session[21])
+        assertEquals(crc16(bytes, bytes.size - 2), readUInt16LittleEndian(bytes, bytes.size - 2))
     }
 
     private fun assertField(

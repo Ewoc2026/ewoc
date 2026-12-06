@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import io.github.ewoc2026.ewoc.DistanceCalibrationAction
+import io.github.ewoc2026.ewoc.DistanceCalibrationUiState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,6 +100,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun MenuScreen(
     state: MenuUiState,
+    distanceCalibrationState: DistanceCalibrationUiState = DistanceCalibrationUiState(),
+    onDistanceCalibrationAction: (DistanceCalibrationAction) -> Unit = {},
     onSelectWorkoutFile: () -> Unit,
     onChooseDocumentsFolder: () -> Unit,
     onRefreshDocumentsFolderWorkouts: () -> Unit,
@@ -716,6 +720,9 @@ internal fun MenuScreen(
 
                     MenuSetupStep.DEVICES -> {
                         MenuDevicesStepContent(
+                            distanceSettingsContent = {
+                                DistanceSettingsSection(distanceCalibrationState, onDistanceCalibrationAction)
+                            },
                             isTwoColumn = isTwoColumn,
                             isDense = isDense,
                             state = DevicesSectionState(

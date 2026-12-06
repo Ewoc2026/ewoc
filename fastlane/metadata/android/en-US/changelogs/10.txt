@@ -1,0 +1,4 @@
+Fix incomplete FIT exports after one hour and restore save-location selection.
+Distance now follows standard trainer units. For a tenfold over-reading, use 0.100 in Device setup > Distance. Compare whole-metre distances or enter a known factor, with a live example and guidance in seven languages.
+Correction affects future rides; existing rides stay unchanged.
+Codex implemented and tested the changes. The operator rode the Tunturi during hardware checks.

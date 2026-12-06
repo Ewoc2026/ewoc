@@ -1,6 +1,9 @@
 package io.github.ewoc2026.ewoc.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import io.github.ewoc2026.ewoc.DistanceCalibrationAction
+import io.github.ewoc2026.ewoc.DistanceCalibrationUiState
 import io.github.ewoc2026.ewoc.AppScreen
 import io.github.ewoc2026.ewoc.FitExportPreference
 import io.github.ewoc2026.ewoc.HrProfileSex
@@ -56,6 +59,8 @@ internal data class MainActivityUiModel(
 @Composable
 internal fun MainActivityContent(
     model: MainActivityUiModel,
+    distanceCalibrationState: DistanceCalibrationUiState = DistanceCalibrationUiState(),
+    onDistanceCalibrationAction: (DistanceCalibrationAction) -> Unit = {},
     onSelectWorkoutFile: () -> Unit,
     onChooseDocumentsFolder: () -> Unit = {},
     onRefreshDocumentsFolderWorkouts: () -> Unit = {},
@@ -111,6 +116,8 @@ internal fun MainActivityContent(
     EwocTheme {
         MainDestinationContent(
             model = model,
+            distanceCalibrationState = distanceCalibrationState,
+            onDistanceCalibrationAction = onDistanceCalibrationAction,
             onSelectWorkoutFile = onSelectWorkoutFile,
             onChooseDocumentsFolder = onChooseDocumentsFolder,
             onRefreshDocumentsFolderWorkouts = onRefreshDocumentsFolderWorkouts,
@@ -169,6 +176,8 @@ internal fun MainActivityContent(
 @Composable
 private fun MainDestinationContent(
     model: MainActivityUiModel,
+    distanceCalibrationState: DistanceCalibrationUiState = DistanceCalibrationUiState(),
+    onDistanceCalibrationAction: (DistanceCalibrationAction) -> Unit = {},
     onSelectWorkoutFile: () -> Unit,
     onChooseDocumentsFolder: () -> Unit = {},
     onRefreshDocumentsFolderWorkouts: () -> Unit = {},
@@ -225,6 +234,8 @@ private fun MainDestinationContent(
         model.screen == AppScreen.MENU -> {
             MenuScreen(
                 state = model.menuState,
+                distanceCalibrationState = distanceCalibrationState,
+                onDistanceCalibrationAction = onDistanceCalibrationAction,
                 onSelectWorkoutFile = onSelectWorkoutFile,
                 onChooseDocumentsFolder = onChooseDocumentsFolder,
                 onRefreshDocumentsFolderWorkouts = onRefreshDocumentsFolderWorkouts,
@@ -352,6 +363,15 @@ private fun MainDestinationContent(
                 onBack = onBackFromBaselineFitnessTest,
             )
         }
+    }
+
+    LaunchedEffect(model.screen, model.summary) {
+        if (model.screen == AppScreen.SUMMARY) {
+            model.summary?.let { onDistanceCalibrationAction(DistanceCalibrationAction.SummaryPresented(it)) }
+        }
+    }
+    if (model.screen == AppScreen.MENU || model.screen == AppScreen.SUMMARY) {
+        DistanceCalibrationDialogContent(distanceCalibrationState, onDistanceCalibrationAction)
     }
 
     if (shouldRenderGlobalSessionDebugProbe(model.screen, model.sessionDebugProbeVisible)) {
